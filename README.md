@@ -1077,14 +1077,81 @@ def settings_page(request: Request):
     """
     return _render_layout("Settings & About", "settings", body, session)
 
+"""CareerCompass AI — Home Page (Streamlit Entry Point)."""
 
-@app.post("/settings/weights")
-def update_weights(rule_pct: int = Form(70)):
-    clamped = max(0, min(100, rule_pct))
-    resp = RedirectResponse(url="/settings", status_code=303)
-    resp.set_cookie("cc_rule_weight", f"{clamped / 100.0:.2f}", max_age=86400 * 30)
-    return resp
+import streamlit as st
 
+from src.database import init_db
+from src.ui_components import apply_theme, render_card, render_limitations_notice
 
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8501)
+st.set_page_config(
+    page_title="CareerCompass AI",
+    page_icon="🧭",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+init_db()
+apply_theme()
+
+st.markdown(
+    """
+    <div class="cc-hero">
+        <h1>CareerCompass AI</h1>
+        <p class="cc-muted">
+            An intelligent career guidance agent that evaluates your education, skills, interests,
+            strengths, and work preferences to recommend fitting career paths, uncover skill gaps,
+            and generate a 5-stage learning roadmap.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+cta_col1, cta_col2, _ = st.columns([1.2, 1.2, 2.6])
+with cta_col1:
+    if st.button("Start Assessment", type="primary", use_container_width=True):
+        st.switch_page("pages/1_Assessment.py")
+with cta_col2:
+    if st.button("Explore 30 Careers", use_container_width=True):
+        st.switch_page("pages/3_Career_Explorer.py")
+
+st.markdown("### Core Capabilities")
+c1, c2, c3 = st.columns(3)
+with c1:
+    render_card(
+        "Hybrid Career Recommendations",
+        "70% Rule-Based + 30% TF-IDF Cosine Similarity",
+        "<p class='cc-muted'>Scores 30 careers across 10 fields—including IT, Engineering, Business, Finance, Healthcare, Design, Education, Law, Media, and Entrepreneurship—with transparent explanations.</p>",
+    )
+with c2:
+    render_card(
+        "Skill Gap Analysis",
+        "Essential vs. Useful & Optional Skills",
+        "<p class='cc-muted'>Compares your current proficiency (1–5) against target career requirements to highlight strengths, developing skills, and priority gaps.</p>",
+    )
+with c3:
+    render_card(
+        "5-Stage Learning Roadmap",
+        "From Foundations to Career Prep",
+        "<p class='cc-muted'>Generates actionable tasks across Foundations, Core Skills, Applied Practice, Portfolio Projects, and Career Preparation with SQLite progress tracking.</p>",
+    )
+
+st.markdown("### How CareerCompass AI Works")
+render_card(
+    "Transparent Two-Part Matching",
+    "Local, explainable, and API-key free",
+    """
+    <p class='cc-muted'>
+        <strong>1. Rule-Based Scoring (70%):</strong> Evaluates five weighted dimensions—Skills (35%),
+        Interests (30%), Education Relevance (15%), Strengths (10%), and Work Preferences (10%).<br>
+        <strong>2. Content-Based ML Similarity (30%):</strong> Converts your profile and each career
+        description into TF-IDF vectors and measures cosine similarity.<br>
+        <strong>3. Actionable Guidance:</strong> Every recommendation explains which skills and interests
+        matched, what to learn next, and saves your progress locally in SQLite.
+    </p>
+    """,
+)
+
+render_limitations_notice()
+
